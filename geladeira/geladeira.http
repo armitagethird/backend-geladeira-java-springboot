@@ -1,0 +1,34 @@
+@host = http://localhost:8080
+
+### Listar todos os alimentos
+GET {{host}}/food
+Accept: application/json
+
+### Criar um alimento
+POST {{host}}/food
+Content-Type: application/json
+
+{
+  "name": "Leite integral",
+  "expirationDate": "2026-09-10T00:00:00",
+  "quantity": 1
+}
+
+### Criar outro
+POST {{host}}/food
+Content-Type: application/json
+
+{
+  "name": "Queijo minas",
+  "expirationDate": "2026-09-02T00:00:00",
+  "quantity": 1
+}
+
+### Quantidade negativa - deve falhar no CHECK do banco
+POST {{host}}/food
+Content-Type: application/json
+
+{
+  "name": "Teste invalido",
+  "quantity": -5
+}
