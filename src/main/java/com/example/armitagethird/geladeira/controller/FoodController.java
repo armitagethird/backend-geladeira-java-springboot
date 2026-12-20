@@ -4,6 +4,7 @@ import com.example.armitagethird.geladeira.dto.FoodCreateRequest;
 import com.example.armitagethird.geladeira.dto.FoodResponse;
 import com.example.armitagethird.geladeira.service.FoodService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,12 +24,18 @@ public class FoodController {
         return foodService.getAll();
     }
 
+    @GetMapping("/{id}")
+    public FoodResponse getById(@PathVariable Long id) {
+        return foodService.findById(id);
+    }
+
     @PostMapping
     public FoodResponse create(@Valid @RequestBody FoodCreateRequest request) {
         return foodService.save(request);
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         foodService.delete(id);
     }

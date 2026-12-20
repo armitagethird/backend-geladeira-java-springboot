@@ -34,7 +34,16 @@ public class FoodService {
         return FoodResponse.from(foodRepository.save(existente));
     }
 
+    public FoodResponse findById(Long id) {
+        return foodRepository.findById(id)
+                .map(FoodResponse::from)
+                .orElseThrow(() -> new FoodNotFoundException(id));
+    }
+
     public void delete(Long id) {
+        if (!foodRepository.existsById(id)) {
+            throw new FoodNotFoundException(id);
+        }
         foodRepository.deleteById(id);
     }
 }
