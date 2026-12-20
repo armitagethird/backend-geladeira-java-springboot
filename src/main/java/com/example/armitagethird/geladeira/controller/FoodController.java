@@ -1,16 +1,16 @@
 package com.example.armitagethird.geladeira.controller;
 
-import com.example.armitagethird.geladeira.model.Food;
+import com.example.armitagethird.geladeira.dto.FoodCreateRequest;
+import com.example.armitagethird.geladeira.dto.FoodResponse;
 import com.example.armitagethird.geladeira.service.FoodService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
 @RequestMapping("/food")
 public class FoodController {
-
 
     private final FoodService foodService;
 
@@ -19,15 +19,17 @@ public class FoodController {
     }
 
     @GetMapping
-    public List<Food> getAll(){
+    public List<FoodResponse> getAll() {
         return foodService.getAll();
     }
+
     @PostMapping
-    public Food create(@RequestBody Food food){
-        return foodService.save(food);
+    public FoodResponse create(@Valid @RequestBody FoodCreateRequest request) {
+        return foodService.save(request);
     }
+
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id){
+    public void delete(@PathVariable Long id) {
         foodService.delete(id);
     }
 }

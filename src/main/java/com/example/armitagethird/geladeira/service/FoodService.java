@@ -1,5 +1,7 @@
 package com.example.armitagethird.geladeira.service;
 
+import com.example.armitagethird.geladeira.dto.FoodCreateRequest;
+import com.example.armitagethird.geladeira.dto.FoodResponse;
 import com.example.armitagethird.geladeira.model.Food;
 import com.example.armitagethird.geladeira.repository.FoodRepository;
 import org.springframework.stereotype.Service;
@@ -16,31 +18,23 @@ public class FoodService {
         this.foodRepository = foodRepository;
     }
 
-    public List<Food> getAll(){
-        return foodRepository.findAll();
+    public List<FoodResponse> getAll() {
+        return foodRepository.findAll().stream().map(FoodResponse::from).toList();
     }
-    public Food save(Food food) {
-        Optional<Food> achado = foodRepository.findByNameIgnoreCase(food.getName());
-        if (achado.isEmpty()){
-            return foodRepository.save(food);
+
+    public FoodResponse save(FoodCreateRequest request) {
+        Optional<Food> achado = foodRepository.findByNameIgnoreCase(request.name());
+        if (achado.isEmpty()) {
+            Food novo = new Food(request.name(), request.expirationDate(), request.quantity());
+            return FoodResponse.from(foodRepository.save(novo));
         }
 
         Food existente = achado.get();
-        existente.setQuantity(existente.getQuantity() + food.getQuantity());
-
-        if (food.getExpirationDate() != null
-                && (existente.getExpirationDate() == null
-                || food.getExpirationDate().isBefore(existente.getExpirationDate()))) {
-            existente.setExpirationDate(food.getExpirationDate());
-        }
-        return foodRepository.save(existente);
+        existente.restock(request.quantity(), request.expirationDate());
+        return FoodResponse.from(foodRepository.save(existente));
     }
 
-    public void delete(Long id){
+    public void delete(Long id) {
         foodRepository.deleteById(id);
     }
-
-
-
-
 }

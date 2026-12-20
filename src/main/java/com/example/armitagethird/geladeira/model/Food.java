@@ -33,26 +33,23 @@ public class Food {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public LocalDateTime getExpirationDate() {
         return expirationDate;
-    }
-
-    public void setExpirationDate(LocalDateTime expirationDate) {
-        this.expirationDate = expirationDate;
     }
 
     public Integer getQuantity() {
         return quantity;
     }
 
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
+    /**
+     * Repor um alimento que já existe: soma a quantidade e fica com a validade que vence
+     * primeiro, porque a geladeira existe para avisar antes de estragar.
+     */
+    public void restock(int quantity, LocalDateTime expirationDate) {
+        this.quantity += quantity;
+        if (expirationDate != null
+                && (this.expirationDate == null || expirationDate.isBefore(this.expirationDate))) {
+            this.expirationDate = expirationDate;
+        }
     }
-
-
-
 }
