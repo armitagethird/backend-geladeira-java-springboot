@@ -27,6 +27,8 @@ ao registro existente, preservando a validade mais próxima de vencer.
 | Framework | Spring Boot 4.1.1 (Spring MVC + Spring Data JPA) |
 | Persistência | PostgreSQL 18 · Hibernate |
 | Versionamento de schema | Flyway |
+| Validação e erros | Bean Validation · ProblemDetail (RFC 9457) |
+| Testes | JUnit 5 · Mockito · MockMvc · Testcontainers |
 | Build | Maven (via wrapper) |
 
 ## Arquitetura
@@ -43,10 +45,11 @@ flowchart LR
 
 | Camada | Responsabilidade | O que **não** entra |
 |---|---|---|
-| `controller` | traduzir HTTP ↔ objeto Java | regra de negócio, SQL |
+| `controller` | traduzir HTTP ↔ objeto Java e exceção ↔ código HTTP | regra de negócio, SQL |
+| `dto` | o contrato da API: records de entrada (validados) e de saída | regra de negócio |
 | `service` | as decisões do domínio | nada de HTTP ou servlet |
 | `repository` | fronteira com o banco | lógica de negócio |
-| `model` | a entidade `Food` — atravessa todas as camadas | — |
+| `model` | a entidade `Food`, com a regra de reposição (`restock`) | — |
 
 ## Regra de negócio
 
@@ -62,11 +65,20 @@ mostrar a data mais distante esconderia o item que vai vencer primeiro.
 
 ## Endpoints
 
-| Método | Rota | Descrição | Resposta |
+| Método | Rota | Descrição | Respostas |
 |---|---|---|---|
-| `GET` | `/food` | lista todos os alimentos | `200` · `Food[]` |
-| `POST` | `/food` | cria **ou** soma ao existente | `200` · `Food` |
-| `DELETE` | `/food/{id}` | remove pelo id | `200` |
+| `GET` | `/food` | lista todos os alimentos | `200` |
+| `GET` | `/food/{id}` | busca um alimento | `200` · `404` |
+| `POST` | `/food` | cria **ou** soma ao existente | `200` · `400` · `409` |
+| `PUT` | `/food/{id}` | troca nome, validade e quantidade (0 = acabou) | `200` · `400` · `404` · `409` |
+| `DELETE` | `/food/{id}` | remove pelo id | `204` · `404` |
+
+O `POST` responde `200`, e não `201`, porque nem sempre cria: quando o alimento já existe,
+ele soma ao registro existente. Os erros saem no formato **ProblemDetail** (RFC 9457):
+
+```json
+{ "status": 404, "title": "Not Found", "detail": "Alimento 99 não encontrado", "instance": "/food/99" }
+```
 
 ```http
 POST /food
@@ -108,6 +120,9 @@ GELADEIRA_DB_PASSWORD=sua_senha
 
 O Flyway cria o schema na primeira execução. A API sobe em `http://localhost:8080`.
 
+**Testes:** `./mvnw test`. Precisa só do Docker aberto: os testes de banco sobem um
+PostgreSQL 18 descartável com Testcontainers, sem tocar no banco local.
+
 ## Decisões técnicas
 
 **Flyway como dono do schema, Hibernate como conferente.**
@@ -121,8 +136,22 @@ variável de ambiente real em produção — o mesmo arquivo funciona nos dois l
 condicional.
 
 **A invariante também vive no banco.**
-`CHECK (quantity >= 0)` na migration. A validação na aplicação protege contra bugs do próprio
-código; a do banco protege contra qualquer outro caminho de escrita.
+`CHECK (quantity >= 0)` e o índice único em `lower(name)` nas migrations. A validação na
+aplicação protege contra bugs do próprio código; a do banco protege contra qualquer outro
+caminho de escrita, inclusive dois cadastros simultâneos com o mesmo nome.
+
+**DTO na borda, entidade por dentro.**
+A API recebe e devolve records (`FoodCreateRequest`, `FoodUpdateRequest`, `FoodResponse`).
+O cliente não consegue mandar um `id` e sobrescrever outro registro, e mudar o banco não quebra
+o contrato da API.
+
+**Regra de domínio na entidade.**
+`Food.restock(...)` concentra "somar a quantidade e manter a validade que vence primeiro".
+A entidade não tem setters: só muda por métodos com nome de regra.
+
+**Teste em três níveis.**
+Regra da entidade com JUnit puro · service com Mockito · contrato HTTP com MockMvc
+(`@WebMvcTest`) · índice e constraints com Postgres de verdade (`@DataJpaTest` + Testcontainers).
 
 **Injeção por construtor, campos `final`.**
 Sem `@Autowired` em atributo: a dependência fica explícita, imutável e testável sem container.
@@ -133,15 +162,10 @@ em vez de deixá-la como surpresa em tempo de execução.
 
 ## Próximos passos
 
-Reconhecidos como ausentes — e por quê:
-
-- [ ] **Bean Validation** (`@Valid`, `@Positive`) — hoje uma entrada inválida chega ao banco e
-      volta como `500`; o correto é `400` na borda, antes da persistência
-- [ ] **DTOs de entrada e saída** — a entidade é exposta direto na API, o que acopla o contrato
-      REST ao schema do banco
-- [ ] **Índice `UNIQUE (lower(name))`** — a unicidade por nome hoje é garantida só pela
-      aplicação, não pelo banco
-- [ ] **Testes** — JUnit para a regra de merge, `@DataJpaTest` para o repository
+- [x] **Bean Validation** — entrada inválida volta `400` na borda, antes da persistência
+- [x] **DTOs de entrada e saída** — a entidade não é mais exposta na API
+- [x] **Índice `UNIQUE (lower(name))`** — a unicidade por nome também vive no banco
+- [x] **Testes** — entidade, service, controller e repository
 - [ ] **Docker Compose** — subir banco e aplicação em um comando
 
 ---

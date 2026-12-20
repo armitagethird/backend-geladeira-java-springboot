@@ -4,6 +4,10 @@
 GET {{host}}/food
 Accept: application/json
 
+### Buscar um alimento pelo id
+GET {{host}}/food/1
+Accept: application/json
+
 ### Criar um alimento
 POST {{host}}/food
 Content-Type: application/json
@@ -12,6 +16,16 @@ Content-Type: application/json
   "name": "Leite integral",
   "expirationDate": "2026-09-10T00:00:00",
   "quantity": 1
+}
+
+### Repor o mesmo alimento - soma a quantidade e fica com a validade mais próxima
+POST {{host}}/food
+Content-Type: application/json
+
+{
+  "name": "leite integral",
+  "expirationDate": "2026-09-02T00:00:00",
+  "quantity": 2
 }
 
 ### Criar outro
@@ -24,7 +38,17 @@ Content-Type: application/json
   "quantity": 1
 }
 
-### Quantidade negativa - deve falhar no CHECK do banco
+### Atualizar - quantidade 0 registra que o alimento acabou
+PUT {{host}}/food/1
+Content-Type: application/json
+
+{
+  "name": "Leite integral",
+  "expirationDate": "2026-09-02T00:00:00",
+  "quantity": 0
+}
+
+### Quantidade negativa - deve voltar 400 (ProblemDetail)
 POST {{host}}/food
 Content-Type: application/json
 
@@ -32,3 +56,9 @@ Content-Type: application/json
   "name": "Teste invalido",
   "quantity": -5
 }
+
+### Id inexistente - deve voltar 404 (ProblemDetail)
+GET {{host}}/food/999
+
+### Remover - deve voltar 204
+DELETE {{host}}/food/2
