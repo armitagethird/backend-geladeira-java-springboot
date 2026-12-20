@@ -79,7 +79,7 @@ Content-Type: application/json
 }
 ```
 
-As requisições prontas estão versionadas em [`geladeira/geladeira.http`](geladeira/geladeira.http) —
+As requisições prontas estão versionadas em [`geladeira.http`](geladeira.http) —
 executáveis direto pela IDE, sem depender de collection externa.
 
 ## Como rodar
@@ -93,7 +93,7 @@ CREATE USER geladeira_app WITH PASSWORD 'sua_senha';
 CREATE DATABASE geladeira OWNER geladeira_app;
 ```
 
-**2. Credenciais**, num arquivo `.env` na raiz do módulo (fora do versionamento):
+**2. Credenciais**, num arquivo `.env` na raiz do projeto (fora do versionamento):
 
 ```properties
 GELADEIRA_DB_USER=geladeira_app
@@ -103,7 +103,6 @@ GELADEIRA_DB_PASSWORD=sua_senha
 **3. Subir:**
 
 ```bash
-cd geladeira
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 
