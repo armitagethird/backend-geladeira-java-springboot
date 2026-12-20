@@ -2,6 +2,7 @@ package com.example.armitagethird.geladeira.controller;
 
 import com.example.armitagethird.geladeira.service.FoodNameConflictException;
 import com.example.armitagethird.geladeira.service.FoodNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -24,5 +25,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(FoodNameConflictException.class)
     ProblemDetail handleNameConflict(FoodNameConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    /**
+     * Rede de segurança para quando o banco recusa a escrita (ex.: dois cadastros simultâneos
+     * com o mesmo nome passam pela checagem do service e esbarram no índice único).
+     * A mensagem é genérica de propósito: o nome da constraint não vai para o cliente.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail handleDataIntegrity(DataIntegrityViolationException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "A operação conflita com um alimento já cadastrado");
     }
 }

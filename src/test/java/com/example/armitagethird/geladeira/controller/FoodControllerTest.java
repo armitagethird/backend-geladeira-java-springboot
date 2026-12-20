@@ -7,6 +7,7 @@ import com.example.armitagethird.geladeira.service.FoodService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -109,6 +110,19 @@ class FoodControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Queijo", "quantity": 1}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void violacaoDeRestricaoDoBancoDevolve409() throws Exception {
+        when(foodService.save(any())).thenThrow(new DataIntegrityViolationException("ux_food_table_name_lower"));
+
+        mockMvc.perform(post("/food")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Leite", "quantity": 1}
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
