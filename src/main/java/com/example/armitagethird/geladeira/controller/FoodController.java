@@ -2,6 +2,7 @@ package com.example.armitagethird.geladeira.controller;
 
 import com.example.armitagethird.geladeira.dto.FoodCreateRequest;
 import com.example.armitagethird.geladeira.dto.FoodResponse;
+import com.example.armitagethird.geladeira.dto.FoodUpdateRequest;
 import com.example.armitagethird.geladeira.service.FoodService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,11 @@ public class FoodController {
     @PostMapping
     public FoodResponse create(@Valid @RequestBody FoodCreateRequest request) {
         return foodService.save(request);
+    }
+
+    @PutMapping("/{id}")
+    public FoodResponse update(@PathVariable Long id, @Valid @RequestBody FoodUpdateRequest request) {
+        return foodService.update(id, request);
     }
 
     @DeleteMapping("/{id}")

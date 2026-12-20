@@ -2,6 +2,7 @@ package com.example.armitagethird.geladeira.service;
 
 import com.example.armitagethird.geladeira.dto.FoodCreateRequest;
 import com.example.armitagethird.geladeira.dto.FoodResponse;
+import com.example.armitagethird.geladeira.dto.FoodUpdateRequest;
 import com.example.armitagethird.geladeira.model.Food;
 import com.example.armitagethird.geladeira.repository.FoodRepository;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,19 @@ public class FoodService {
         return foodRepository.findById(id)
                 .map(FoodResponse::from)
                 .orElseThrow(() -> new FoodNotFoundException(id));
+    }
+
+    public FoodResponse update(Long id, FoodUpdateRequest request) {
+        Food food = foodRepository.findById(id).orElseThrow(() -> new FoodNotFoundException(id));
+
+        foodRepository.findByNameIgnoreCase(request.name())
+                .filter(outro -> !outro.getId().equals(id))
+                .ifPresent(outro -> {
+                    throw new FoodNameConflictException(request.name());
+                });
+
+        food.update(request.name(), request.expirationDate(), request.quantity());
+        return FoodResponse.from(foodRepository.save(food));
     }
 
     public void delete(Long id) {

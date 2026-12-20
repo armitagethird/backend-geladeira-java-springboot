@@ -41,6 +41,12 @@ public class Food {
         return quantity;
     }
 
+    public void update(String name, LocalDateTime expirationDate, int quantity) {
+        this.name = name;
+        this.expirationDate = expirationDate;
+        this.quantity = quantity;
+    }
+
     /**
      * Repor um alimento que já existe: soma a quantidade e fica com a validade que vence
      * primeiro, porque a geladeira existe para avisar antes de estragar.

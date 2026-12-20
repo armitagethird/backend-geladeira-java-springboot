@@ -1,6 +1,7 @@
 package com.example.armitagethird.geladeira.controller;
 
 import com.example.armitagethird.geladeira.dto.FoodResponse;
+import com.example.armitagethird.geladeira.service.FoodNameConflictException;
 import com.example.armitagethird.geladeira.service.FoodNotFoundException;
 import com.example.armitagethird.geladeira.service.FoodService;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +20,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -71,6 +74,44 @@ class FoodControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("Alimento 99 não encontrado"));
+    }
+
+    @Test
+    void putValidoDevolveOAlimentoAtualizado() throws Exception {
+        when(foodService.update(eq(1L), any())).thenReturn(new FoodResponse(1L, "Leite", null, 0));
+
+        mockMvc.perform(put("/food/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Leite", "quantity": 0}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantity").value(0));
+    }
+
+    @Test
+    void putComQuantidadeNegativaDevolve400() throws Exception {
+        mockMvc.perform(put("/food/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Leite", "quantity": -1}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verify(foodService, never()).update(any(), any());
+    }
+
+    @Test
+    void putComNomeDeOutroAlimentoDevolve409() throws Exception {
+        when(foodService.update(eq(1L), any())).thenThrow(new FoodNameConflictException("Queijo"));
+
+        mockMvc.perform(put("/food/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Queijo", "quantity": 1}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test
